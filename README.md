@@ -18,7 +18,7 @@ Then open the printed URL. To preview the unlocked site before the date, add the
 preview key from `CONFIG.previewKey`:
 
 ```
-http://127.0.0.1:5173/?key=payal-23
+http://127.0.0.1:5173/key=vikku_sanatani
 ```
 
 ## How it opens

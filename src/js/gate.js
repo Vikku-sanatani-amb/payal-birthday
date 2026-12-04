@@ -7,8 +7,21 @@ export function getParams() {
   return new URLSearchParams(window.location.search)
 }
 
+/** Key from the query string (?key=) or from the path (/key=...). */
+export function getPreviewKey() {
+  const query = getParams().get('key')
+  if (query) return query
+  const match = window.location.pathname.match(/\/key=([^/?#]+)\/?$/i)
+  if (!match) return null
+  try {
+    return decodeURIComponent(match[1])
+  } catch {
+    return match[1]
+  }
+}
+
 export function isPreview() {
-  const key = getParams().get('key')
+  const key = getPreviewKey()
   if (!key) return false
   return key.trim().toLowerCase() === String(CONFIG.previewKey || '').trim().toLowerCase()
 }
