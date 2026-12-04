@@ -29,7 +29,7 @@ export function createScene(canvas) {
     return { setMode() {}, setMood() {}, setScroll() {}, destroy() {} }
   }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compact ? 1.6 : 2))
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compact ? 1.4 : 1.75))
   renderer.setClearColor(0xfbf5ec, 0)
 
   const scene = new THREE.Scene()
@@ -38,7 +38,7 @@ export function createScene(canvas) {
   camera.position.set(0, 1.1, 12)
 
   /* ---------- floating warm dust ---------- */
-  const count = compact ? 520 : 1200
+  const count = compact ? 420 : 900
   const positions = new Float32Array(count * 3)
   const colors = new Float32Array(count * 3)
 
@@ -162,11 +162,17 @@ export function createScene(canvas) {
     renderer.render(scene, camera)
   }
 
-  function frame() {
+  let lastPaint = 0
+
+  function frame(now = performance.now()) {
     if (!state.running) return
     requestAnimationFrame(frame)
 
-    const t = performance.now() * 0.001
+    /* the dust drifts slowly — 30fps leaves the GPU free for scrolling */
+    if (now - lastPaint < 32) return
+    lastPaint = now
+
+    const t = now * 0.001
 
     ornament.rotation.y = t * 0.05
     ornament.position.y = 1.85 + Math.sin(t * 0.5) * 0.1

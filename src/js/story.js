@@ -160,7 +160,11 @@ function mediaMarkup(media, alt) {
   if (media.type === 'video') {
     return `<video src="${esc(media.src)}" poster="${esc(media.poster || '')}" muted loop playsinline preload="none"></video>`
   }
-  return `<img src="${esc(media.src)}" alt="${esc(alt)}" loading="lazy" />`
+  const style = [media.position ? `object-position:${media.position}` : '', media.fit ? `object-fit:${media.fit}` : '']
+    .filter(Boolean)
+    .join(';')
+  const fitAttr = media.fit ? ` data-fit="${esc(media.fit)}"` : ''
+  return `<img src="${esc(media.src)}" alt="${esc(alt)}" loading="lazy"${fitAttr}${style ? ` style="${style}"` : ''} />`
 }
 
 function cakeSvg() {
@@ -304,11 +308,11 @@ export function mountStory(root, { scene }) {
     }))
 
   const wallShots = [
-    ...CONFIG.gallery.map((shot) => ({ src: shot.src, caption: shot.caption || '' })),
+    ...CONFIG.gallery.map((shot) => ({ src: shot.src, caption: shot.caption || '', position: shot.position })),
     ...CONFIG.timeline
-      .filter((stop) => stop.media && stop.media.type !== 'video')
-      .map((stop) => ({ src: stop.media.src, caption: `${stop.date} — ${stop.title}` })),
-  ].slice(0, 6)
+      .filter((stop) => stop.media && stop.media.type !== 'video' && !stop.media.fit)
+      .map((stop) => ({ src: stop.media.src, caption: `${stop.date} — ${stop.title}`, position: stop.media.position })),
+  ].filter((shot, index, all) => all.findIndex((other) => other.src === shot.src) === index)
 
   const daysSince = (iso) => Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 86400000))
 
@@ -338,8 +342,8 @@ export function mountStory(root, { scene }) {
   const wallMarkup = wallShots
     .map(
       (shot, index) => `
-        <button class="wall__item reveal reveal--zoom" style="--d:${(index * 0.06).toFixed(2)}s" type="button" data-wall="${index}" aria-label="Open photo">
-          <img src="${esc(shot.src)}" alt="${esc(shot.caption)}" loading="lazy" />
+        <button class="wall__item reveal reveal--zoom" style="--d:${(index * 0.06).toFixed(2)}s;--pos:${esc(shot.position || 'center')}" type="button" data-wall="${index}" aria-label="Open photo">
+          <img src="${esc(shot.src)}" alt="${esc(shot.caption)}" loading="lazy" draggable="false" />
         </button>`,
     )
     .join('')
@@ -407,11 +411,13 @@ export function mountStory(root, { scene }) {
     )
     .join('')
 
-  const ringMarkup = CONFIG.gallery
+  const ringShots = CONFIG.gallery
+
+  const ringMarkup = ringShots
     .map(
       (shot, index) => `
-        <figure class="ring__item" data-ring="${index}" style="--i:${index};--step:${(360 / Math.max(1, CONFIG.gallery.length)).toFixed(2)}deg">
-          <img src="${esc(shot.src)}" alt="${esc(shot.caption || 'Memory')}" loading="lazy" />
+        <figure class="ring__item" data-ring="${index}" style="--i:${index};--step:${(360 / Math.max(1, ringShots.length)).toFixed(2)}deg;--pos:${esc(shot.position || 'center')}">
+          <img src="${esc(shot.src)}" alt="${esc(shot.caption || 'Memory')}" loading="lazy" draggable="false" />
           <figcaption>${esc(shot.caption || '')}</figcaption>
         </figure>`,
     )
@@ -421,11 +427,16 @@ export function mountStory(root, { scene }) {
 
   const reasonsMarkup = CONFIG.reasons
     .map((reason, index) => {
-      const shot = wallShots[index % wallShots.length]
+      const shot = reason.image
+        ? { src: reason.image, position: reason.position || 'center' }
+        : {
+            src: wallShots[index % wallShots.length].src,
+            position: reasonCrops[index % reasonCrops.length],
+          }
       return `
         <article class="reason reveal reveal--tilt" style="--d:${(index * 0.06).toFixed(2)}s">
           <div class="reason__media">
-            <img src="${esc(shot.src)}" alt="" loading="lazy" style="object-position:${reasonCrops[index % reasonCrops.length]}" />
+            <img src="${esc(shot.src)}" alt="${esc(reason.title)}" loading="lazy" draggable="false" style="object-position:${shot.position}" />
           </div>
           <div class="reason__body">
             <span class="reason__num">${pad(index + 1)}</span>
@@ -517,7 +528,7 @@ export function mountStory(root, { scene }) {
     <section class="strip-band" aria-hidden="true">
       <div class="strip-band__track">
         ${[...wallShots, ...wallShots]
-          .map((shot) => `<img src="${esc(shot.src)}" alt="" loading="lazy" />`)
+          .map((shot) => `<img src="${esc(shot.src)}" alt="" loading="lazy" style="--pos:${esc(shot.position || 'center')}" />`)
           .join('')}
       </div>
     </section>
@@ -697,13 +708,31 @@ export function mountStory(root, { scene }) {
 
   /* ---------- scroll-driven reveal, mood and parallax ---------- */
   const revealables = Array.from(root.querySelectorAll('.reveal'))
+  if ('IntersectionObserver' in window) {
+    const revealObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return
+          entry.target.classList.add('in')
+          revealObserver.unobserve(entry.target)
+        })
+      },
+      { rootMargin: '0px 0px -10% 0px', threshold: 0.01 },
+    )
+    revealables.forEach((node) => revealObserver.observe(node))
+  } else {
+    revealables.forEach((node) => node.classList.add('in'))
+  }
+
   const chapters = Array.from(root.querySelectorAll('.chapter[data-mood]'))
   const heroInner = root.querySelector('.hero__inner')
   const ghosts = Array.from(root.querySelectorAll('.ghost'))
-  const mediaImgs = Array.from(root.querySelectorAll('.stop__media img'))
+  const mediaImgs = Array.from(root.querySelectorAll('.stop__media img:not([data-fit])'))
   const stopEls = Array.from(root.querySelectorAll('.stop'))
   const cinemaEl = root.querySelector('.cinema')
   const ringEl = root.querySelector('.ring')
+  const timelineEl = root.querySelector('.timeline')
+  const letterEl = root.querySelector('[data-letter]')
 
   const progressBar = document.createElement('div')
   progressBar.className = 'scroll-progress'
@@ -720,19 +749,22 @@ export function mountStory(root, { scene }) {
     const max = document.documentElement.scrollHeight - vh
     const ratio = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0
 
+    /* read all geometry first, then write styles — avoids a forced layout per element */
+    const chapterRects = chapters.map((chapter) => chapter.getBoundingClientRect())
+    const timelineRect = timelineEl ? timelineEl.getBoundingClientRect() : null
+    const stopRects = stopEls.map((stop) => stop.getBoundingClientRect())
+    const cinemaRect = cinemaEl ? cinemaEl.getBoundingClientRect() : null
+    const ringRect = ringEl ? ringEl.getBoundingClientRect() : null
+    const letterRect = !letterStarted && letterEl ? letterEl.getBoundingClientRect() : null
+    const ghostRects = ghosts.map((ghost) => ghost.getBoundingClientRect())
+    const frameRects = mediaImgs.map((img) => img.parentElement.getBoundingClientRect())
+
     progressBar.style.width = `${(ratio * 100).toFixed(2)}%`
     scene?.setScroll(ratio)
 
-    revealables.forEach((node) => {
-      if (node.classList.contains('in')) return
-      const rect = node.getBoundingClientRect()
-      if (rect.top < vh * 0.9 && rect.bottom > 0) node.classList.add('in')
-    })
-
     let best = -1
     let bestDistance = Infinity
-    chapters.forEach((chapter, index) => {
-      const rect = chapter.getBoundingClientRect()
+    chapterRects.forEach((rect, index) => {
       const distance = Math.abs(rect.top + rect.height / 2 - vh / 2)
       if (distance < bestDistance) {
         bestDistance = distance
@@ -748,36 +780,32 @@ export function mountStory(root, { scene }) {
     }
 
     if (!letterStarted) {
-      const node = root.querySelector('[data-letter]')
-      const rect = node?.getBoundingClientRect()
-      if (rect && rect.top < vh * 0.82) {
+      if (letterRect && letterRect.top < vh * 0.82) {
         letterStarted = true
         startLetterTyping()
       }
     }
 
     /* timeline line fills, active memory glows, cinema + gallery react to focus */
-    const timelineEl = root.querySelector('.timeline')
-    if (timelineEl) {
-      const rect = timelineEl.getBoundingClientRect()
-      const fill = (vh - rect.top) / (vh + rect.height)
+    if (timelineEl && timelineRect) {
+      const fill = (vh - timelineRect.top) / (vh + timelineRect.height)
       timelineEl.style.setProperty('--line', reduceMotion ? '1' : Math.max(0, Math.min(1, fill)).toFixed(3))
     }
 
-    stopEls.forEach((stop) => {
-      const rect = stop.getBoundingClientRect()
+    stopEls.forEach((stop, index) => {
+      const rect = stopRects[index]
       const center = rect.top + rect.height / 2
       stop.classList.toggle('is-active', center > vh * 0.3 && center < vh * 0.7)
     })
 
-    if (cinemaEl) {
-      const rect = cinemaEl.getBoundingClientRect()
+    if (cinemaEl && cinemaRect) {
+      const rect = cinemaRect
       const closeness = 1 - Math.min(1, Math.abs(rect.top + rect.height / 2 - vh / 2) / (vh * 0.75))
       cinemaEl.style.setProperty('--glow', Math.max(0, closeness).toFixed(3))
     }
 
-    if (ringEl) {
-      const rect = ringEl.getBoundingClientRect()
+    if (ringEl && ringRect) {
+      const rect = ringRect
       const closeness = 1 - Math.min(1, Math.abs(rect.top + rect.height / 2 - vh / 2) / (vh * 0.9))
       ringEl.style.setProperty('--gallery', (0.94 + Math.max(0, closeness) * 0.06).toFixed(3))
     }
@@ -789,15 +817,15 @@ export function mountStory(root, { scene }) {
       heroInner.style.opacity = String(Math.max(0, 1 - (y / vh) * 0.85))
     }
 
-    ghosts.forEach((ghost) => {
-      const rect = ghost.getBoundingClientRect()
+    ghosts.forEach((ghost, index) => {
+      const rect = ghostRects[index]
       if (rect.bottom < -200 || rect.top > vh + 200) return
       const offset = (rect.top + rect.height / 2 - vh / 2) / vh
       ghost.style.transform = `translate3d(${(-offset * 46).toFixed(1)}px, 0, 0)`
     })
 
-    mediaImgs.forEach((img) => {
-      const frame = img.parentElement.getBoundingClientRect()
+    mediaImgs.forEach((img, index) => {
+      const frame = frameRects[index]
       if (frame.bottom < -200 || frame.top > vh + 200) return
       const offset = (frame.top + frame.height / 2 - vh / 2) / vh
       img.style.transform = `translate3d(0, ${(offset * 30).toFixed(1)}px, 0) scale(1.12)`
@@ -877,8 +905,17 @@ export function mountStory(root, { scene }) {
 
   function layoutRing() {
     if (!ring) return
-    const radius = Math.max(210, Math.min(ring.clientWidth * 0.44, 430))
-    items.forEach((item) => item.style.setProperty('--radius', `${radius}px`))
+    const count = Math.max(1, items.length)
+    const spread = Math.max(0, count - 6) * 26
+    const radius = Math.max(210, Math.min(ring.clientWidth * 0.44 + spread, 760))
+    /* perspective ko radius ke saath badhao, warna aage wala card padosi ko dhak leta hai */
+    ring.style.setProperty('--ring-persp', `${Math.round(radius * 2.8)}px`)
+    const chord = 2 * radius * Math.sin(Math.PI / count)
+    const cardWidth = Math.max(110, Math.min(330, chord * 1.15))
+    items.forEach((item) => {
+      item.style.setProperty('--radius', `${radius}px`)
+      item.style.setProperty('--card-w', `${cardWidth.toFixed(1)}px`)
+    })
     applyRing()
   }
 
@@ -886,7 +923,10 @@ export function mountStory(root, { scene }) {
     layoutRing()
     window.addEventListener('resize', layoutRing)
 
+    ring.addEventListener('dragstart', (event) => event.preventDefault())
+
     ring.addEventListener('pointerdown', (event) => {
+      event.preventDefault()
       dragging = true
       moved = 0
       startX = event.clientX
