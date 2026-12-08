@@ -1,7 +1,7 @@
 import './style.css'
 import { CONFIG } from './config.js'
 import { createScene } from './js/scene.js'
-import { isPreview, isUnlocked, mountGate } from './js/gate.js'
+import { isPreview, isUnlocked, mountGate, resolvePreview } from './js/gate.js'
 import { mountPromiseGate } from './js/promise-gate.js'
 import { hardenPage } from './js/protect.js'
 import { mountStory, runBoot } from './js/story.js'
@@ -94,10 +94,12 @@ function startExperience() {
   })
 }
 
-if (isUnlocked()) {
-  startExperience()
-} else {
-  document.body.classList.add('is-locked')
-  gateEl.hidden = false
-  mountGate(gateEl, startExperience)
-}
+resolvePreview().then(() => {
+  if (isUnlocked()) {
+    startExperience()
+  } else {
+    document.body.classList.add('is-locked')
+    gateEl.hidden = false
+    mountGate(gateEl, startExperience)
+  }
+})

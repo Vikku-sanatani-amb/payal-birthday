@@ -13,9 +13,6 @@ export const CONFIG = {
   /* Unlock: 23 July 2027, 00:00 IST (device timezone se azaad) */
   birthday: { year: 2027, month: 7, day: 23 },
 
-  /* Owner preview link: site/key=<ye key> (ya site?key=<ye key>) */
-  previewKey: 'vikku_sanatani',
-
   tagline: 'Kuch yaadein, kuch ehsaas, kuch baatein — sab tumhare naam.',
 
   /* lambi journey ke liye naye sections */

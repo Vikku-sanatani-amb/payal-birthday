@@ -1,6 +1,5 @@
-import { copyFile, mkdir } from 'node:fs/promises'
+import { copyFile } from 'node:fs/promises'
 import { defineConfig } from 'vite'
-import { CONFIG } from './src/config.js'
 
 /**
  * GitHub Pages (and most static hosts) serve `404.html` for unknown paths.
@@ -20,28 +19,6 @@ function keyPathFallback() {
   }
 }
 
-/**
- * Also publish a real `/key=<previewKey>/` page with a 200 status, so the
- * preview link never depends on the 404 fallback or its caching.
- */
-function keyPathPage() {
-  return {
-    name: 'key-path-page',
-    apply: 'build',
-    async closeBundle() {
-      const key = String(CONFIG.previewKey || '').trim()
-      if (!key) return
-      try {
-        const dir = `dist/key=${key}`
-        await mkdir(dir, { recursive: true })
-        await copyFile('dist/index.html', `${dir}/index.html`)
-      } catch {
-        /* build output missing — nothing to copy */
-      }
-    },
-  }
-}
-
 export default defineConfig({
-  plugins: [keyPathFallback(), keyPathPage()],
+  plugins: [keyPathFallback()],
 })
