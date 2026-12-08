@@ -3,7 +3,10 @@ import { CONFIG } from './config.js'
 import { createScene } from './js/scene.js'
 import { isPreview, isUnlocked, mountGate } from './js/gate.js'
 import { mountPromiseGate } from './js/promise-gate.js'
+import { hardenPage } from './js/protect.js'
 import { mountStory, runBoot } from './js/story.js'
+
+hardenPage()
 
 const canvas = document.getElementById('bg')
 const gateEl = document.getElementById('gate')

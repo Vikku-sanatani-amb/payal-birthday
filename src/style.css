@@ -2631,3 +2631,44 @@ p {
     animation: none;
   }
 }
+
+/* ---------- anti-copy / anti-save ---------- */
+html.is-protected,
+html.is-protected * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+html.is-protected ::selection {
+  background: transparent;
+}
+
+html.is-protected img {
+  pointer-events: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+html.is-protected input,
+html.is-protected textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+body.is-away::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: rgba(6, 6, 16, 0.72);
+  backdrop-filter: blur(26px);
+  -webkit-backdrop-filter: blur(26px);
+  pointer-events: none;
+}
+
+@media print {
+  html.is-protected body {
+    display: none !important;
+  }
+}
