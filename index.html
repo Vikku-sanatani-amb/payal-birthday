@@ -2,15 +2,69 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="theme-color" content="#05060f" />
-    <title>Offline</title>
+    <meta name="theme-color" content="#fff6f8" />
+    <title>Temporarily offline</title>
     <style>
-      html, body { height: 100%; margin: 0; display: grid; place-items: center; background: #05060f; color: #7f849b; font: 13px/1.7 system-ui, sans-serif; letter-spacing: .18em; text-transform: uppercase; }
+      :root { color-scheme: light; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+        background: radial-gradient(circle at 20% 15%, #ffe6ef, transparent 55%),
+          radial-gradient(circle at 85% 80%, #e8e1ff, transparent 55%), #fffafc;
+        color: #4a3d52;
+      }
+      .card {
+        width: min(420px, 100%);
+        text-align: center;
+        background: rgba(255, 255, 255, 0.82);
+        border: 1px solid rgba(255, 255, 255, 0.9);
+        border-radius: 26px;
+        padding: 34px 26px 28px;
+        box-shadow: 0 24px 60px rgba(180, 130, 170, 0.16);
+        backdrop-filter: blur(10px);
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 10px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #b4628a;
+        background: #fff0f6;
+        border-radius: 999px;
+        padding: 7px 13px;
+        margin-bottom: 18px;
+      }
+      .pill i { width: 6px; height: 6px; border-radius: 50%; background: #ff8fbb; }
+      h1 { font-size: 1.35rem; margin: 0 0 10px; letter-spacing: 0.02em; }
+      p { margin: 0 0 22px; font-size: 0.92rem; line-height: 1.6; color: #7d6c86; }
+      a.btn {
+        display: inline-block;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 0.95rem;
+        color: #7a2a52;
+        background: linear-gradient(135deg, #ffd3e4, #dcd0ff);
+        border-radius: 999px;
+        padding: 13px 24px;
+        box-shadow: 0 12px 26px rgba(200, 150, 200, 0.28);
+      }
     </style>
   </head>
   <body>
-    <p>temporarily offline</p>
+    <main class="card">
+      <span class="pill"><i></i> temporarily offline</span>
+      <h1>Ye page abhi band hai</h1>
+      <p>Yahan ka surprise filhaal pause kiya gaya hai.<br />Savya ka birthday surprise alag page par ready hai.</p>
+      <a class="btn" href="/savya-birthday/">Savya ka surprise dekho →</a>
+    </main>
   </body>
 </html>
