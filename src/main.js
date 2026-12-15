@@ -95,17 +95,24 @@ function startExperience() {
   })
 }
 
+function runAnimationThenExperience() {
+  mountIntro(() => {
+    startExperience()
+  })
+}
+
 function boot() {
   resolvePreview().then(() => {
     if (isUnlocked()) {
-      startExperience()
+      runAnimationThenExperience()
     } else {
       document.body.classList.add('is-locked')
       gateEl.hidden = false
-      mountGate(gateEl, startExperience)
+      mountGate(gateEl, runAnimationThenExperience)
     }
   })
 }
 
-/* Intro video har load / refresh par chalti hai, phir site khulti hai. */
-mountIntro(boot)
+/* Order: pehle time (countdown) chalega. Time khatam hote hi animation aayegi.
+   Animation ke baad promise aayega. Promise ke baad main content aayega. */
+boot()
