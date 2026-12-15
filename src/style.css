@@ -2921,3 +2921,30 @@ body.has-intro {
   font-style: normal;
   color: #ff5fa2;
 }
+
+.intro__tap {
+  position: absolute;
+  left: 50%;
+  bottom: max(46px, calc(env(safe-area-inset-bottom) + 34px));
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: rgba(255, 233, 243, 0.72);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.8s var(--ease);
+}
+
+.intro__tap.is-on {
+  opacity: 1;
+  animation: introTap 2.4s ease-in-out infinite;
+}
+
+@keyframes introTap {
+  50% {
+    opacity: 0.45;
+  }
+}
