@@ -5,6 +5,7 @@ import { isPreview, isUnlocked, mountGate, resolvePreview } from './js/gate.js'
 import { mountPromiseGate } from './js/promise-gate.js'
 import { hardenPage } from './js/protect.js'
 import { mountStory, runBoot } from './js/story.js'
+import { mountIntro } from './js/intro.js'
 
 hardenPage()
 
@@ -94,12 +95,17 @@ function startExperience() {
   })
 }
 
-resolvePreview().then(() => {
-  if (isUnlocked()) {
-    startExperience()
-  } else {
-    document.body.classList.add('is-locked')
-    gateEl.hidden = false
-    mountGate(gateEl, startExperience)
-  }
-})
+function boot() {
+  resolvePreview().then(() => {
+    if (isUnlocked()) {
+      startExperience()
+    } else {
+      document.body.classList.add('is-locked')
+      gateEl.hidden = false
+      mountGate(gateEl, startExperience)
+    }
+  })
+}
+
+/* Intro video har load / refresh par chalti hai, phir site khulti hai. */
+mountIntro(boot)
