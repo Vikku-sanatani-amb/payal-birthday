@@ -60,6 +60,16 @@ function createConfetti() {
   }
 
   return {
+    clear() {
+      parts = []
+      if (raf) cancelAnimationFrame(raf)
+      raf = 0
+      try {
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight)
+      } catch {
+        /* ignore */
+      }
+    },
     burst(x = window.innerWidth / 2, y = window.innerHeight * 0.4, amount = 90, power = 1) {
       if (reduceMotion) return
       for (let i = 0; i < amount; i += 1) {
@@ -74,12 +84,12 @@ function createConfetti() {
           life: 1,
           rot: Math.random() * 6,
           vr: (Math.random() - 0.5) * 0.34,
-          w: 4 + Math.random() * 7,
-          h: 6 + Math.random() * 9,
+          w: 8 + Math.random() * 14,
+          h: 12 + Math.random() * 18,
           c: colors[(Math.random() * colors.length) | 0],
         })
       }
-      if (parts.length > 700) parts = parts.slice(-700)
+      if (parts.length > 3000) parts = parts.slice(-3000)
       if (!raf) raf = requestAnimationFrame(tick)
     },
   }
@@ -222,66 +232,110 @@ function cakeSvg() {
 }
 
 function wishCakeSvg() {
-  const candles = [128, 154, 180, 206, 232]
-    .map(
-      (x) => `
-        <g>
-          <circle cx="${x}" cy="94" r="17" fill="url(#fl)" opacity="0.35" filter="url(#soft)" />
-          <rect x="${x - 3}" y="104" width="6" height="28" rx="3" fill="#f6e2c9" stroke="#ddc0a2" stroke-width="0.7" />
-          <rect x="${x - 3}" y="112" width="6" height="3" fill="#d99aa0" opacity="0.7" />
-          <path class="smoke" d="M${x - 4} 98 q5 -9 0 -15 q-5 -7 0 -13" stroke="#b9a694" stroke-width="1.4" fill="none" stroke-linecap="round" />
-          <ellipse class="flame" cx="${x}" cy="92" rx="6" ry="11" fill="url(#fl)" />
-        </g>`,
-    )
+  /* Make-A-Wish repo (poornastechtalk) wala cake style, website ke liye SVG me:
+     neela ribbon sunehre kinare ke saath, sunehri plate, safed cream,
+     top par motiyon ki mala aur 9 candles. */
+  const candleFills = ['#f7ead0', '#ecd9ac', '#f6ddd8']
+
+  const spots = []
+  for (let i = 0; i < 9; i += 1) {
+    const a = (-90 + i * 40) * (Math.PI / 180)
+    spots.push({ x: 280 + 88 * Math.cos(a), y: 244 + 17 * Math.sin(a), i })
+  }
+  spots.sort((a, b) => a.y - b.y)
+
+  const candles = spots
+    .map((candle) => {
+      const x = candle.x.toFixed(1)
+      const y = candle.y.toFixed(1)
+      const fill = candleFills[candle.i % 3]
+      const dur = (1.15 + (candle.i % 3) * 0.3).toFixed(2)
+      const delay = (-candle.i * 0.23).toFixed(2)
+      return `
+        <g class="candle" data-candle="${candle.i}">
+          <circle class="flame-glow" cx="${x}" cy="${Number(candle.y - 66).toFixed(1)}" r="21" fill="url(#mwGlow)" />
+          <path class="smoke" d="M${Number(candle.x - 4).toFixed(1)} ${Number(candle.y - 60).toFixed(1)} q5 -9 0 -15 q-5 -6 0 -12" stroke="#b9a694" stroke-width="1.5" fill="none" stroke-linecap="round" />
+          <rect x="${Number(candle.x - 5.5).toFixed(1)}" y="${Number(candle.y - 54).toFixed(1)}" width="11" height="54" rx="4" fill="${fill}" stroke="#ddc0a2" stroke-width="0.7" />
+          <path d="M${Number(candle.x - 5).toFixed(1)} ${Number(candle.y - 44).toFixed(1)} l10 -7 M${Number(candle.x - 5).toFixed(1)} ${Number(candle.y - 32).toFixed(1)} l10 -7 M${Number(candle.x - 5).toFixed(1)} ${Number(candle.y - 20).toFixed(1)} l10 -7" stroke="#d9b48f" stroke-width="1.6" opacity="0.75" />
+          <line x1="${x}" y1="${Number(candle.y - 54).toFixed(1)}" x2="${x}" y2="${Number(candle.y - 59).toFixed(1)}" stroke="#3a2c26" stroke-width="1.3" />
+          <ellipse class="flame" cx="${x}" cy="${Number(candle.y - 70).toFixed(1)}" rx="6.5" ry="12" fill="url(#mwFlame)" style="animation-duration:${dur}s;animation-delay:${delay}s" />
+          <ellipse class="flame" cx="${x}" cy="${Number(candle.y - 67).toFixed(1)}" rx="2.8" ry="5.5" fill="#fff8d8" style="animation-duration:${dur}s;animation-delay:${delay}s" />
+        </g>`
+    })
     .join('')
 
+  const dripHeights = [26, 16, 30, 20, 34, 18, 28, 15, 32, 22, 27, 17, 31, 21, 25, 16, 29]
+  const bottomDrips = dripHeights
+    .map((h, i) => {
+      const x = 108 + i * 21
+      return `<rect x="${x}" y="342" width="12" height="${h}" rx="6" fill="#fdf9ee" />`
+    })
+    .join('')
+
+  const topDripHeights = [16, 10, 19, 12, 21, 13, 18, 11, 20, 13, 17, 10, 19]
+  const topDrips = topDripHeights
+    .map((h, i) => {
+      const x = 172 + i * 18
+      return `<rect x="${x}" y="252" width="10" height="${h}" rx="5" fill="#fdf9ee" />`
+    })
+    .join('')
+
+  let ribbonDots = ''
+  for (let i = 0; i < 15; i += 1) {
+    const x = 118 + i * 23
+    const nx = (x - 280) / 190
+    const y = 420 + (1 - nx * nx) * 9
+    ribbonDots += `<circle cx="${x}" cy="${y.toFixed(1)}" r="2.4" fill="#f8e29e" />`
+  }
+
+  let pearlSwag = ''
+  for (let i = 0; i <= 24; i += 1) {
+    const x = 176 + i * 8.7
+    const t = i / 24
+    const y = 300 + Math.abs(Math.sin(t * Math.PI * 2)) * -10 + 6 * Math.sin(t * Math.PI)
+    pearlSwag += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="#f4e3b2" stroke="#c9a556" stroke-width="0.6" />`
+  }
+
   return `
-    <svg viewBox="0 0 360 320" role="img" aria-label="Birthday cake with lit candles">
+    <svg viewBox="0 0 560 520" role="img" aria-label="Birthday cake with nine lit candles">
       <defs>
-        <radialGradient id="glow" cx="50%" cy="45%" r="50%">
-          <stop offset="0%" stop-color="#fff3dc" stop-opacity="0.95" />
-          <stop offset="55%" stop-color="#f7dccd" stop-opacity="0.45" />
-          <stop offset="100%" stop-color="#f7dccd" stop-opacity="0" />
+        <radialGradient id="mwGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ffd9a0" stop-opacity="0.85" />
+          <stop offset="55%" stop-color="#ffc478" stop-opacity="0.35" />
+          <stop offset="100%" stop-color="#ffc478" stop-opacity="0" />
         </radialGradient>
-        <linearGradient id="sponge" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#f7e3cd" />
-          <stop offset="100%" stop-color="#e8cbb0" />
-        </linearGradient>
-        <linearGradient id="cream" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#fff7ec" />
-          <stop offset="100%" stop-color="#f1ddc9" />
-        </linearGradient>
-        <linearGradient id="frosting" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#e2a3a8" />
-          <stop offset="100%" stop-color="#c07a83" />
-        </linearGradient>
-        <radialGradient id="fl" cx="50%" cy="72%" r="60%">
+        <radialGradient id="mwFlame" cx="50%" cy="72%" r="62%">
           <stop offset="0%" stop-color="#fff8d8" />
           <stop offset="60%" stop-color="#f4c979" />
           <stop offset="100%" stop-color="#d9865f" />
         </radialGradient>
-        <filter id="soft" x="-60%" y="-60%" width="220%" height="220%">
-          <feGaussianBlur stdDeviation="7" />
-        </filter>
+        <linearGradient id="mwGold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#f8e29e" />
+          <stop offset="100%" stop-color="#caa353" />
+        </linearGradient>
       </defs>
 
-      <circle cx="180" cy="150" r="152" fill="url(#glow)" />
+      <ellipse cx="280" cy="470" rx="262" ry="38" fill="#54380f" opacity="0.45" />
+      <ellipse cx="280" cy="458" rx="268" ry="42" fill="url(#mwGold)" />
+      <path d="M236 448 h88 l12 20 H224 Z" fill="#b98f3e" />
+      <ellipse cx="280" cy="446" rx="200" ry="28" fill="#e9d29a" />
 
-      <ellipse cx="180" cy="270" rx="134" ry="15" fill="#e6d2bd" opacity="0.6" />
-      <ellipse cx="180" cy="266" rx="128" ry="12" fill="#fff9f0" />
+      <rect x="92" y="332" width="376" height="118" rx="12" fill="#eee2c8" stroke="#d9c9a4" stroke-width="1" />
+      <path d="M92 398 H468 V434 Q280 470 92 434 Z" fill="#141a46" />
+      <path d="M92 400 H468" stroke="#d6b260" stroke-width="3" />
+      <path d="M98 436 Q280 468 462 436" fill="none" stroke="#d6b260" stroke-width="3" />
+      ${ribbonDots}
+      <ellipse cx="280" cy="332" rx="188" ry="34" fill="#fdf9ee" stroke="#e7dbc0" />
+      ${bottomDrips}
+      <ellipse cx="262" cy="330" rx="130" ry="20" fill="#fffdf6" opacity="0.8" />
 
-      <rect x="62" y="190" width="236" height="68" rx="9" fill="url(#sponge)" />
-      <path d="M62 200 q24 16 47 0 q24 16 47 0 q24 16 47 0 q24 16 47 0 q24 16 48 0 v-18 h-236z" fill="url(#frosting)" />
-      <rect x="62" y="236" width="236" height="7" fill="#d9b48f" opacity="0.55" />
-
-      <rect x="100" y="142" width="160" height="52" rx="8" fill="url(#cream)" />
-      <path d="M100 150 q20 14 40 0 q20 14 40 0 q20 14 40 0 q20 14 40 0 v-16 h-160z" fill="url(#frosting)" />
-
-      <circle cx="150" cy="222" r="3" fill="#b4666f" opacity="0.7" />
-      <circle cx="186" cy="232" r="2.6" fill="#b08a52" opacity="0.75" />
-      <circle cx="222" cy="220" r="3" fill="#8fa79b" opacity="0.7" />
-      <circle cx="130" cy="172" r="2.4" fill="#b08a52" opacity="0.7" />
-      <circle cx="230" cy="174" r="2.4" fill="#b4666f" opacity="0.7" />
+      <rect x="158" y="244" width="244" height="94" rx="10" fill="#f2e7d0" stroke="#d9c9a4" />
+      <ellipse cx="280" cy="244" rx="122" ry="24" fill="#fdf9ee" stroke="#e7dbc0" />
+      ${topDrips}
+      ${pearlSwag}
+      <circle cx="210" cy="322" r="3" fill="#d6b260" opacity="0.8" />
+      <circle cx="280" cy="328" r="3" fill="#d6b260" opacity="0.8" />
+      <circle cx="350" cy="322" r="3" fill="#d6b260" opacity="0.8" />
 
       ${candles}
     </svg>`
@@ -615,7 +669,7 @@ export function mountStory(root, { scene }) {
           <span class="ghost" aria-hidden="true">08</span>
           <p class="eyebrow">wish</p>
           <h2>Ek wish maango</h2>
-          <p>Cake pe tap karo aur candles bujhao.</p>
+          <p>Cake ko dabaa kar rakho aur candles bujhao.</p>
         </div>
         <div class="wish reveal reveal--pop">
           <button class="wish__cake" type="button" aria-label="Tap the cake and blow the candles" aria-pressed="false">
@@ -623,8 +677,11 @@ export function mountStory(root, { scene }) {
           </button>
           <div class="wish__text">
             <p class="wish__title">Make a wish</p>
-            <p class="wish__note" data-wish-note>Ek wish maango — main dua karunga ki poori ho.</p>
-            <span class="wish__hint">tap the cake</span>
+            <p class="wish__note" data-wish-note>Cake ko dabaa kar rakho, wish maango, phir chhodo.</p>
+            <div class="wish__meter" role="img" aria-label="Wind meter — dabaa kar rakho to hawa bharegi">
+              <i data-wish-meter></i>
+            </div>
+            <span class="wish__hint">dabaa kar rakho · phir chhod do</span>
           </div>
         </div>
       </div>
@@ -669,6 +726,26 @@ export function mountStory(root, { scene }) {
             </div>
             <p class="promise__thanks" data-meet-thanks hidden></p>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapter" data-mood="0">
+      <div class="wrap">
+        <div class="section-head reveal reveal--up">
+          <p class="eyebrow">share</p>
+          <h2>Ye site pasand aayi?</h2>
+          <p>Apne doston ko bhi ye chhoti si duniya dikhao.</p>
+        </div>
+        <div class="sharebox reveal reveal--up">
+          <p class="sharebox__title">Kisi ko bhejna hai? ♥</p>
+          <p class="sharebox__line">Ek dabao — WhatsApp, ya kahin bhi. Koi app download nahi karna padega.</p>
+          <div class="sharebox__btns">
+            <button class="sharebox__btn sharebox__btn--main" type="button" data-share-main>Share karo ♥</button>
+            <button class="sharebox__btn sharebox__btn--wa" type="button" data-share-wa>WhatsApp par bhejo</button>
+            <button class="sharebox__btn" type="button" data-share-copy>Link copy karo</button>
+          </div>
+          <p class="sharebox__toast" data-share-toast hidden>Link copy ho gaya ✓ Ab kahin bhi paste kar do.</p>
         </div>
       </div>
     </section>
@@ -983,24 +1060,225 @@ export function mountStory(root, { scene }) {
     card.addEventListener('click', toggle)
   })
 
-  /* ---------- cake / wish ---------- */
+  /* ---------- cake / wish — Make-A-Wish style ----------
+     Cake ko dabaa kar rakho: hawa (wind) bhartegi, lau hilengi.
+     Chhodo to candles bujh jayengi — zyada zor se zyada candles.
+     Baaki candles ke liye dobara dabaa kar rakho. */
   const wish = root.querySelector('.wish')
   if (wish) {
     const cakeButton = wish.querySelector('.wish__cake')
     const note = wish.querySelector('[data-wish-note]')
-    cakeButton.addEventListener('click', () => {
-      const out = wish.classList.toggle('is-out')
-      cakeButton.setAttribute('aria-pressed', String(out))
-      if (note) {
-        note.textContent = out
-          ? 'Wish locked in ✨ ab main dua karunga ki ye poori ho.'
-          : 'Ek wish maango — main dua karunga ki poori ho.'
+    const meterFill = wish.querySelector('[data-wish-meter]')
+    const hint = wish.querySelector('.wish__hint')
+    const candleEls = Array.from(wish.querySelectorAll('.candle'))
+    const thresholds = [10, 20, 30, 40, 50, 60, 70, 80, 90]
+
+    let wind = 0
+    let holding = false
+    let lastTs = 0
+    let windTimer = 0
+
+    const applyWind = () => {
+      wish.style.setProperty('--wind', wind.toFixed(1))
+      if (meterFill) meterFill.style.width = `${wind.toFixed(1)}%`
+    }
+
+    const tickWind = () => {
+      if (!holding) return
+      const now = performance.now()
+      const dt = lastTs ? Math.min(0.1, (now - lastTs) / 1000) : 0
+      lastTs = now
+      wind = Math.min(100, wind + dt * 90)
+      applyWind()
+      if (note && wind > 15 && wind < 100) note.textContent = 'Keep holding… wish maangte raho ✨'
+      if (wind >= 100 && note) note.textContent = 'Poori taakat! Ab chhod do 🕯️'
+
+      /* dabaa kar rakhne se hi candles bujh jayengi (chhodne ka wait nahi) */
+      let justOut = 0
+      candleEls.forEach((candleEl) => {
+        const index = Number(candleEl.dataset.candle) || 0
+        if (wind >= thresholds[index] && !candleEl.classList.contains('is-out')) {
+          candleEl.classList.add('is-out')
+          justOut += 1
+        }
+      })
+      if (justOut > 0) {
+        const outNow = wish.querySelectorAll('.candle.is-out').length
+        if (outNow === candleEls.length) {
+          if (note) note.textContent = 'WISH MADE. ✨ Ab main dua karunga ki ye poori ho.'
+          if (hint) hint.textContent = 'wish made'
+          cakeButton.setAttribute('aria-label', 'All candles are out. Wish made.')
+          holding = false
+          stopWindTimer()
+          wish.classList.remove('is-holding')
+          startParty()
+        } else if (note) {
+          note.textContent = `${outNow} candles bujh gayi. Baaki ${candleEls.length - outNow} ke liye dabaa kar rakho.`
+        }
       }
-      if (out) {
+    }
+
+    const startWindTimer = () => {
+      stopWindTimer()
+      lastTs = performance.now()
+      windTimer = window.setInterval(tickWind, 50)
+    }
+
+    const stopWindTimer = () => {
+      if (windTimer) window.clearInterval(windTimer)
+      windTimer = 0
+    }
+
+    /* party papers: dugne papers, aur user tap/scroll kare tab tak rukke nahi */
+    let partyTimer = 0
+    let partyRaf = 0
+    let partyOn = false
+
+    const stopParty = () => {
+      partyOn = false
+      confetti.clear()
+      if (partyTimer) window.clearInterval(partyTimer)
+      partyTimer = 0
+      if (partyRaf) cancelAnimationFrame(partyRaf)
+      partyRaf = 0
+      if (partyTimer) window.clearInterval(partyTimer)
+      partyTimer = 0
+      window.removeEventListener('pointerdown', stopParty, true)
+      window.removeEventListener('wheel', stopParty, true)
+      window.removeEventListener('touchmove', stopParty, true)
+      window.removeEventListener('keydown', stopParty, true)
+    }
+
+    const startParty = () => {
+      stopParty()
+      partyOn = true
+
+      const fire = () => {
         const rect = wish.getBoundingClientRect()
-        confetti.burst(rect.left + rect.width / 2, rect.top + rect.height * 0.32, 120, 1.15)
+        confetti.burst(rect.left + rect.width / 2, rect.top + rect.height * 0.32, 600, 1.25)
+        confetti.burst(rect.left + rect.width * 0.22, rect.top + rect.height * 0.25, 320, 1)
+        confetti.burst(rect.left + rect.width * 0.78, rect.top + rect.height * 0.25, 320, 1)
+        confetti.burst(window.innerWidth * 0.15, window.innerHeight * 0.3, 240, 1.1)
+        confetti.burst(window.innerWidth * 0.85, window.innerHeight * 0.3, 240, 1.1)
+      }
+
+      fire()
+      partyTimer = window.setInterval(fire, 900)
+
+      window.addEventListener('pointerdown', stopParty, true)
+      window.addEventListener('wheel', stopParty, true)
+      window.addEventListener('touchmove', stopParty, true)
+      window.addEventListener('keydown', stopParty, true)
+    }
+
+    const release = () => {
+      if (!holding) return
+      holding = false
+      stopWindTimer()
+      wish.classList.remove('is-holding')
+
+      const outCount = wish.querySelectorAll('.candle.is-out').length
+      const allOut = outCount === candleEls.length
+
+      if (allOut) {
+        if (note) note.textContent = 'WISH MADE. ✨ Ab main dua karunga ki ye poori ho.'
+        if (hint) hint.textContent = 'wish made'
+        cakeButton.setAttribute('aria-label', 'All candles are out. Wish made.')
+        startParty()
+      } else if (outCount > 0) {
+        if (note) {
+          note.textContent = `${outCount} candles bujh gayi. Baaki ${candleEls.length - outCount} ke liye phir dabaa kar rakho.`
+        }
+      } else if (wind >= 8) {
+        if (note) note.textContent = 'So close — one more try. Thoda aur dabaa kar rakho.'
+      } else if (note) {
+        note.textContent = 'Cake ko dabaa kar rakho, wish maango, phir chhodo.'
+      }
+
+      wind = 0
+      window.setTimeout(() => {
+        if (!holding) applyWind()
+      }, 350)
+    }
+
+    cakeButton.addEventListener('pointerdown', (event) => {
+      if (wish.querySelectorAll('.candle.is-out').length === candleEls.length) return
+      event.preventDefault()
+      try {
+        cakeButton.setPointerCapture?.(event.pointerId)
+      } catch {
+        /* capture na mile to bhi hold chalega */
+      }
+      holding = true
+      wish.classList.add('is-holding')
+      startWindTimer()
+    })
+    cakeButton.addEventListener('pointerup', release)
+    cakeButton.addEventListener('pointercancel', release)
+    cakeButton.addEventListener('contextmenu', (event) => event.preventDefault())
+
+    cakeButton.addEventListener('keydown', (event) => {
+      if (event.code !== 'Space' && event.key !== ' ') return
+      if (wish.querySelectorAll('.candle.is-out').length === candleEls.length) return
+      event.preventDefault()
+      if (holding) return
+      holding = true
+      wish.classList.add('is-holding')
+      startWindTimer()
+    })
+    cakeButton.addEventListener('keyup', (event) => {
+      if (event.code !== 'Space' && event.key !== ' ') return
+      event.preventDefault()
+      release()
+    })
+  }
+
+
+  /* ---------- share (suggestion 5) ---------- */
+  const shareMain = root.querySelector('[data-share-main]')
+  const shareWa = root.querySelector('[data-share-wa]')
+  const shareCopy = root.querySelector('[data-share-copy]')
+  const shareToast = root.querySelector('[data-share-toast]')
+  if (shareMain || shareWa || shareCopy) {
+    const shareUrl = window.location.origin + window.location.pathname
+    const shareText = 'Tumhare liye ek chhoti si surprise duniya ♥'
+
+    const showToast = () => {
+      if (!shareToast) return
+      shareToast.hidden = false
+      window.setTimeout(() => {
+        shareToast.hidden = true
+      }, 3500)
+    }
+    const copyLink = async () => {
+      try {
+        await navigator.clipboard.writeText(shareUrl)
+      } catch {
+        const t = document.createElement('textarea')
+        t.value = shareUrl
+        document.body.appendChild(t)
+        t.select()
+        document.execCommand('copy')
+        t.remove()
+      }
+      showToast()
+    }
+
+    shareMain?.addEventListener('click', async () => {
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: `For ${CONFIG.herName} ♥`, text: shareText, url: shareUrl })
+        } catch {
+          /* user ne band kar diya */
+        }
+      } else {
+        copyLink()
       }
     })
+    shareWa?.addEventListener('click', () => {
+      window.open('https://wa.me/?text=' + encodeURIComponent(shareText + '\n' + shareUrl), '_blank')
+    })
+    shareCopy?.addEventListener('click', copyLink)
   }
 
   /* ---------- open-when cards ---------- */

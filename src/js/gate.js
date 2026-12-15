@@ -28,6 +28,14 @@ let previewOk = false
  * Function down / network fail ho to preview nahi khulta (safe fallback).
  */
 export async function resolvePreview() {
+  /* Sirf is computer par (localhost) preview seedha khulega.
+     Live site ka domain localhost nahi hai, isliye wahan ye nahi chalega. */
+  const host = window.location.hostname
+  if (host === 'localhost' || host === '127.0.0.1' || host === '::1') {
+    previewOk = true
+    return true
+  }
+
   const key = getPreviewKey()
   if (!key) {
     previewOk = false
@@ -145,6 +153,7 @@ export function mountGate(root, onUnlocked) {
   const barNodes = root.querySelectorAll('.signal__bars i')
 
   let timer = 0
+  let unlocked = false
   let last = {}
 
   const fillSignal = (daysLeft) => {
@@ -156,6 +165,8 @@ export function mountGate(root, onUnlocked) {
   const tick = () => {
     const remaining = unlockMs() - nowMs()
     if (remaining <= 0) {
+      if (unlocked) return
+      unlocked = true
       window.clearInterval(timer)
       onUnlocked()
       return

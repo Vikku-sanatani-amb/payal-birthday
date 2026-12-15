@@ -6,6 +6,8 @@ import { mountPromiseGate } from './js/promise-gate.js'
 import { hardenPage } from './js/protect.js'
 import { mountStory, runBoot } from './js/story.js'
 import { mountIntro } from './js/intro.js'
+import { mountBirthdayScreen } from './js/birthday-screen.js'
+import { mountPhotoMemories } from './js/photo-memories.js'
 
 hardenPage()
 
@@ -76,9 +78,17 @@ function startStory() {
 function startExperience() {
   gateEl.hidden = true
   gateEl.innerHTML = ''
+  mountPhotoMemories(() => {
+    startStory()
+  })
+}
+
+function startExperienceAfterPromise() {
+  gateEl.hidden = true
+  gateEl.innerHTML = ''
 
   if (localStorage.getItem(PROMISE_KEY) === 'yes') {
-    startStory()
+    startExperience()
     return
   }
 
@@ -90,14 +100,16 @@ function startExperience() {
       promiseEl.hidden = true
       promiseEl.innerHTML = ''
       document.body.classList.remove('is-locked')
-      startStory()
+      startExperience()
     },
   })
 }
 
 function runAnimationThenExperience() {
   mountIntro(() => {
-    startExperience()
+    mountBirthdayScreen(() => {
+      startExperienceAfterPromise()
+    })
   })
 }
 
