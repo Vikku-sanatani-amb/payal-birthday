@@ -89,7 +89,8 @@ function createConfetti() {
           c: colors[(Math.random() * colors.length) | 0],
         })
       }
-      if (parts.length > 3000) parts = parts.slice(-3000)
+      const cap = window.innerWidth < 640 ? 1400 : 3000
+      if (parts.length > cap) parts = parts.slice(-cap)
       if (!raf) raf = requestAnimationFrame(tick)
     },
   }
@@ -1129,53 +1130,73 @@ export function mountStory(root, { scene }) {
       windTimer = 0
     }
 
-    /* party papers: dugne papers, aur user tap/scroll kare tab tak rukke nahi */
+    /* party papers: dugne papers, aur user tap/scroll kare tab tak rukke nahi.
+       Phone par cake dabate waqt ungli thodi hilne se bhi touchmove aata hai —
+       isliye party rukne wale listeners ungli uthne ke baad hi lagte hain. */
     let partyTimer = 0
-    let partyRaf = 0
     let partyOn = false
+    let partyStopArmed = false
 
-    const stopParty = () => {
-      partyOn = false
-      confetti.clear()
-      if (partyTimer) window.clearInterval(partyTimer)
-      partyTimer = 0
-      if (partyRaf) cancelAnimationFrame(partyRaf)
-      partyRaf = 0
-      if (partyTimer) window.clearInterval(partyTimer)
-      partyTimer = 0
-      window.removeEventListener('pointerdown', stopParty, true)
-      window.removeEventListener('wheel', stopParty, true)
-      window.removeEventListener('touchmove', stopParty, true)
-      window.removeEventListener('keydown', stopParty, true)
-    }
-
-    const startParty = () => {
-      stopParty()
-      partyOn = true
-
-      const fire = () => {
-        const rect = wish.getBoundingClientRect()
-        confetti.burst(rect.left + rect.width / 2, rect.top + rect.height * 0.32, 600, 1.25)
-        confetti.burst(rect.left + rect.width * 0.22, rect.top + rect.height * 0.25, 320, 1)
-        confetti.burst(rect.left + rect.width * 0.78, rect.top + rect.height * 0.25, 320, 1)
-        confetti.burst(window.innerWidth * 0.15, window.innerHeight * 0.3, 240, 1.1)
-        confetti.burst(window.innerWidth * 0.85, window.innerHeight * 0.3, 240, 1.1)
-      }
-
-      fire()
-      partyTimer = window.setInterval(fire, 900)
-
+    const armPartyStop = () => {
+      if (partyStopArmed) return
+      partyStopArmed = true
       window.addEventListener('pointerdown', stopParty, true)
       window.addEventListener('wheel', stopParty, true)
       window.addEventListener('touchmove', stopParty, true)
       window.addEventListener('keydown', stopParty, true)
     }
 
+    const disarmPartyStop = () => {
+      partyStopArmed = false
+      window.removeEventListener('pointerdown', stopParty, true)
+      window.removeEventListener('wheel', stopParty, true)
+      window.removeEventListener('touchmove', stopParty, true)
+      window.removeEventListener('keydown', stopParty, true)
+    }
+
+    const stopParty = () => {
+      partyOn = false
+      confetti.clear()
+      if (partyTimer) window.clearInterval(partyTimer)
+      partyTimer = 0
+      disarmPartyStop()
+    }
+
+    const startParty = () => {
+      stopParty()
+      partyOn = true
+
+      const small = window.innerWidth < 640
+      const fire = () => {
+        const rect = wish.getBoundingClientRect()
+        if (small) {
+          confetti.burst(rect.left + rect.width / 2, rect.top + rect.height * 0.32, 360, 1.15)
+          confetti.burst(rect.left + rect.width * 0.22, rect.top + rect.height * 0.25, 180, 1)
+          confetti.burst(rect.left + rect.width * 0.78, rect.top + rect.height * 0.25, 180, 1)
+          confetti.burst(window.innerWidth * 0.15, window.innerHeight * 0.3, 120, 1.1)
+          confetti.burst(window.innerWidth * 0.85, window.innerHeight * 0.3, 120, 1.1)
+        } else {
+          confetti.burst(rect.left + rect.width / 2, rect.top + rect.height * 0.32, 600, 1.25)
+          confetti.burst(rect.left + rect.width * 0.22, rect.top + rect.height * 0.25, 320, 1)
+          confetti.burst(rect.left + rect.width * 0.78, rect.top + rect.height * 0.25, 320, 1)
+          confetti.burst(window.innerWidth * 0.15, window.innerHeight * 0.3, 240, 1.1)
+          confetti.burst(window.innerWidth * 0.85, window.innerHeight * 0.3, 240, 1.1)
+        }
+      }
+
+      fire()
+      partyTimer = window.setInterval(fire, 900)
+      /* rukne wale listeners release() me lagte hain, taaki ungli uthne se pehle
+         halka touchmove party ko band na kar de */
+    }
+
     const release = () => {
-      if (!holding) return
-      holding = false
-      stopWindTimer()
-      wish.classList.remove('is-holding')
+      const wasHolding = holding
+      if (wasHolding) {
+        holding = false
+        stopWindTimer()
+        wish.classList.remove('is-holding')
+      }
 
       const outCount = wish.querySelectorAll('.candle.is-out').length
       const allOut = outCount === candleEls.length
@@ -1184,7 +1205,10 @@ export function mountStory(root, { scene }) {
         if (note) note.textContent = 'WISH MADE. ✨ Ab main dua karunga ki ye poori ho.'
         if (hint) hint.textContent = 'wish made'
         cakeButton.setAttribute('aria-label', 'All candles are out. Wish made.')
-        startParty()
+        if (!partyOn) startParty()
+        armPartyStop()
+      } else if (!wasHolding) {
+        return
       } else if (outCount > 0) {
         if (note) {
           note.textContent = `${outCount} candles bujh gayi. Baaki ${candleEls.length - outCount} ke liye phir dabaa kar rakho.`
