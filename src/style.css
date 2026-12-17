@@ -2836,8 +2836,55 @@ body.has-intro {
   transform: scaleX(0);
 }
 
+.intro__loader {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  background: #05060f;
+  color: #f4eef2;
+  transition: opacity 0.6s var(--ease);
+}
+
+.intro__loader span {
+  font-size: 36px;
+  line-height: 1;
+  color: #ff7aa2;
+  animation: introHeart 1.4s ease-in-out infinite;
+}
+
+.intro__loader p {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(244, 238, 242, 0.72);
+}
+
+.intro.is-ready .intro__loader {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes introHeart {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  50% {
+    transform: scale(1.22);
+    opacity: 1;
+  }
+}
+
 .intro__skip {
   position: absolute;
+  z-index: 3;
   top: max(16px, env(safe-area-inset-top));
   right: max(18px, env(safe-area-inset-right));
   padding: 7px 14px;

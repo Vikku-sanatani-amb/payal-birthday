@@ -23,10 +23,38 @@ export function mountIntro(onDone) {
   skip.setAttribute('data-skip', '')
   skip.textContent = 'Skip ›'
 
+  const loader = document.createElement('div')
+  loader.className = 'intro__loader'
+  loader.setAttribute('aria-hidden', 'true')
+  loader.innerHTML = '<span>♥</span><p>Ek chhota sa surprise ban raha hai…</p>'
+
   root.appendChild(frame)
+  root.appendChild(loader)
   root.appendChild(skip)
   document.body.classList.add('has-intro')
   document.body.appendChild(root)
+
+  /* iframe ka scene (canvas) ban jane tak kaali screen ki jagah loader.
+     load event ke baad bhi WebGL scene banne me waqt lagta hai, isliye
+     canvas ka intezaar karte hain — aur zyada se zyada 6.5s tak. */
+  let revealed = false
+  const reveal = () => {
+    if (revealed) return
+    revealed = true
+    root.classList.add('is-ready')
+    window.clearInterval(poll)
+  }
+  const poll = window.setInterval(() => {
+    try {
+      if (frame.contentDocument && frame.contentDocument.querySelector('canvas')) {
+        window.clearInterval(poll)
+        window.setTimeout(reveal, 900)
+      }
+    } catch {
+      /* abhi ready nahi */
+    }
+  }, 150)
+  window.setTimeout(reveal, 6500)
 
   let finished = false
   let timer = 0

@@ -21,9 +21,10 @@ function createConfetti() {
   const colors = ['#4de1ff', '#ff4d9d', '#8a5cff', '#ffc46b', '#eaf2ff']
   let parts = []
   let raf = 0
+  let dpr = 1
 
   function size() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 640 ? 1.25 : 2)
     canvas.width = Math.floor(window.innerWidth * dpr)
     canvas.height = Math.floor(window.innerHeight * dpr)
     canvas.style.width = `${window.innerWidth}px`
@@ -35,10 +36,12 @@ function createConfetti() {
   window.addEventListener('resize', size)
 
   function tick() {
-    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight)
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
     parts = parts.filter((p) => p.life > 0 && p.y < window.innerHeight + 80)
 
-    parts.forEach((p) => {
+    for (let i = 0; i < parts.length; i += 1) {
+      const p = parts[i]
       p.vy += p.g
       p.vx *= 0.995
       p.x += p.vx
@@ -46,14 +49,13 @@ function createConfetti() {
       p.rot += p.vr
       p.life -= 0.006
 
-      ctx.save()
-      ctx.translate(p.x, p.y)
-      ctx.rotate(p.rot)
+      const c = Math.cos(p.rot) * dpr
+      const s = Math.sin(p.rot) * dpr
+      ctx.setTransform(c, s, -s, c, p.x * dpr, p.y * dpr)
       ctx.globalAlpha = Math.max(0, Math.min(1, p.life))
       ctx.fillStyle = p.c
       ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h)
-      ctx.restore()
-    })
+    }
 
     if (parts.length) raf = requestAnimationFrame(tick)
     else raf = 0
@@ -65,7 +67,8 @@ function createConfetti() {
       if (raf) cancelAnimationFrame(raf)
       raf = 0
       try {
-        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight)
+        ctx.setTransform(1, 0, 0, 1, 0, 0)
+        ctx.clearRect(0, 0, canvas.width, canvas.height)
       } catch {
         /* ignore */
       }
@@ -624,7 +627,7 @@ export function mountStory(root, { scene }) {
           <span class="ghost" aria-hidden="true">06</span>
           <p class="eyebrow">six reasons</p>
           <h2>Kyun tum special ho</h2>
-          <p>Card pe tap karo.</p>
+          <p>Chhe chhoti chhoti wajah.</p>
         </div>
         <div class="reasons">${reasonsMarkup}</div>
       </div>
